@@ -1,0 +1,63 @@
+{
+  "tool": "ForensicHarvester",
+  "version": "1.0.0",
+  "algorithm": "sha256",
+  "generated": "2026-03-31T15:43:21.443665",
+  "count": 6,
+  "entries": [
+    {
+      "path": "archive.zip",
+      "absolute_path": "/home/user/workspace/ForensicHarvester/sample_data/test_files/archive.zip",
+      "size_bytes": 52,
+      "size_human": "52.0 B",
+      "md5": "8c9dad8e2d625f0a6d6bc0c0c9a3d11c",
+      "sha256": "2da1aa247560ceab80474de53d9e499cb4999da7fdeabe8b8d0c7a2810011e54",
+      "error": null
+    },
+    {
+      "path": "document.pdf",
+      "absolute_path": "/home/user/workspace/ForensicHarvester/sample_data/test_files/document.pdf",
+      "size_bytes": 51,
+      "size_human": "51.0 B",
+      "md5": "01d6b3e3448c2263e56501259fabcfd4",
+      "sha256": "eadef7418e14af08d4dab416d408d94121199f49e60eed1caa7a6bec3b16ebe0",
+      "error": null
+    },
+    {
+      "path": "fake_image.png",
+      "absolute_path": "/home/user/workspace/ForensicHarvester/sample_data/test_files/fake_image.png",
+      "size_bytes": 19,
+      "size_human": "19.0 B",
+      "md5": "0403c563c7fc5f0a14ee7fa4b34de776",
+      "sha256": "0585f9498928ccd82007c127abcce6243fa8f65ba7cedaabed27771dc3d55f7d",
+      "error": null
+    },
+    {
+      "path": "notes.txt",
+      "absolute_path": "/home/user/workspace/ForensicHarvester/sample_data/test_files/notes.txt",
+      "size_bytes": 56,
+      "size_human": "56.0 B",
+      "md5": "92a135275a449513e7e677027ccf17d3",
+      "sha256": "563f1f22af885f4d2616f0c8325b1b7ba6ef5fe5c489f1b70c3c9ce28e0bc5d8",
+      "error": null
+    },
+    {
+      "path": "photo.jpg",
+      "absolute_path": "/home/user/workspace/ForensicHarvester/sample_data/test_files/photo.jpg",
+      "size_bytes": 22,
+      "size_human": "22.0 B",
+      "md5": "57da6f2e0f139e118c7930ae76570491",
+      "sha256": "d20f6ffd523b78a86cd2f916fa34af5d1918d75f7b142237c752ad6b254213ab",
+      "error": null
+    },
+    {
+      "path": "suspicious_photo.jpg",
+      "absolute_path": "/home/user/workspace/ForensicHarvester/sample_data/test_files/suspicious_photo.jpg",
+      "size_bytes": 64,
+      "size_human": "64.0 B",
+      "md5": "0067afee74f2613496cb362f654b24a0",
+      "sha256": "40517a7274f989a4a9deb13160f0695772bfda13826b4e67a01140ef95432c5a",
+      "error": null
+    }
+  ]
+}

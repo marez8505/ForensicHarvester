@@ -1,0 +1,19 @@
+# ForensicHarvester dependencies
+# Install with: pip install -r requirements.txt
+
+# EXIF extraction from images (JPEG, PNG, TIFF, etc.)
+Pillow>=9.0.0
+
+# HTML report templating
+Jinja2>=3.0.0
+
+# Optional: Enhanced MIME type detection via libmagic
+# Requires libmagic system library:
+#   Ubuntu/Debian: sudo apt install libmagic1
+#   macOS:         brew install libmagic
+#   Windows:       see https://github.com/ahupp/python-magic#windows
+# python-magic>=0.4.27
+
+# Development / testing (not required for runtime)
+# pytest>=7.0.0
+# coverage>=7.0.0

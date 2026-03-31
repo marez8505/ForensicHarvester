@@ -1,0 +1,7 @@
+index,type,extension,offset,size_bytes,source,saved_as
+0,ZIP Archive / Office Document,zip,0,34,/home/user/workspace/ForensicHarvester/sample_data/test_files/archive.zip,carved_0000_offset0.zip
+1,ZIP Archive / Office Document,zip,30,22,/home/user/workspace/ForensicHarvester/sample_data/test_files/archive.zip,carved_0001_offset30.zip
+0,PDF Document,pdf,0,50,/home/user/workspace/ForensicHarvester/sample_data/test_files/document.pdf,carved_0000_offset0.pdf
+0,PDF Document,pdf,0,19,/home/user/workspace/ForensicHarvester/sample_data/test_files/fake_image.png,carved_0000_offset0.pdf
+0,JPEG Image,jpg,0,22,/home/user/workspace/ForensicHarvester/sample_data/test_files/photo.jpg,carved_0000_offset0.jpg
+0,Windows PE Executable,exe,0,64,/home/user/workspace/ForensicHarvester/sample_data/test_files/suspicious_photo.jpg,carved_0000_offset0.exe
