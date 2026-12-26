@@ -5,8 +5,10 @@ Shared utilities, logging configuration, constants, and terminal color output.
 
 import logging
 import os
+import re
 import sys
 import time
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -43,6 +45,46 @@ class Colors:
     MUTED    = DIM
 
 
+# ─── Terminal Output Sanitization ──────────────────────────────────────────────
+
+# CSI (ESC [ ... final byte), OSC (ESC ] ... BEL or ST), and DCS/PM/APC/SOS
+# (ESC P/X/^_ ... ST) sequences.  Remaining lone ESC characters are removed
+# separately below.
+_ANSI_ESCAPE_RE = re.compile(
+    r"\x1b(?:"
+    r"\[[0-?]*[ -/]*[@-~]"                 # CSI
+    r"|\][^\x07\x1b]*(?:\x07|\x1b\\)"      # OSC
+    r"|[PX^_][^\x1b]*(?:\x1b\\)"           # DCS, PM, APC, SOS
+    r")"
+)
+
+# C0 controls except TAB/LF/CR, plus C1 controls.
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f-\x9f]")
+
+
+def sanitize_terminal(value) -> str:
+    """
+    Remove terminal escape/control sequences and Unicode format characters.
+
+    Untrusted filenames, paths, and log messages are printed to the terminal.
+    ANSI/OSC sequences can change the title, colors, or cursor position, and
+    Unicode format characters (e.g. RIGHT-TO-LEFT OVERRIDE) can disguise
+    visible text.  Printable text, tabs, newlines, and carriage returns are
+    preserved.
+
+    Args:
+        value: Value to sanitize; non-strings are converted with str().
+
+    Returns:
+        The sanitized string.
+    """
+    text = value if isinstance(value, str) else str(value)
+    text = _ANSI_ESCAPE_RE.sub("", text)
+    text = text.replace("\x1b", "")
+    text = _CONTROL_CHARS_RE.sub("", text)
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+
+
 def colorize(text: str, color: str) -> str:
     """Wrap text in a color code with automatic reset."""
     return f"{color}{text}{Colors.RESET}"
@@ -62,7 +104,7 @@ def print_banner() -> None:
 {Colors.RESET}{Colors.MAGENTA}  ██╗  ██╗ █████╗ ██████╗ ██╗   ██╗███████╗███████╗████████╗███████╗██████╗
   ██║  ██║██╔══██╗██╔══██╗██║   ██║██╔════╝██╔════╝╚══██╔══╝██╔════╝██╔══██╗
   ███████║███████║██████╔╝██║   ██║█████╗  ███████╗   ██║   █████╗  ██████╔╝
-  ██╔══██║██╔══██║██╔══██╗╚██╗ ██╔╝██╔══╝  ╚════██║   ██║   ██╔══╝  ██╔══██╗
+  ██╔══╝  ██║   ██║██╔══██╗╚██╗ ██╔╝██╔══╝  ╚════██║   ██║   ██╔══╝  ██╔══██╗
   ██║  ██║██║  ██║██║  ██║ ╚████╔╝ ███████╗███████║   ██║   ███████╗██║  ██║
   ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝  ╚═══╝  ╚══════╝╚══════╝   ╚═╝   ╚══════╝╚═╝  ╚═╝
 {Colors.RESET}
@@ -83,27 +125,27 @@ def print_section(title: str) -> None:
 
 def print_status(label: str, value: str, color: str = Colors.WHITE) -> None:
     """Print a key-value status line."""
-    print(f"  {Colors.DIM}{label:<24}{Colors.RESET}{color}{value}{Colors.RESET}")
+    print(f"  {Colors.DIM}{sanitize_terminal(label):<24}{Colors.RESET}{color}{sanitize_terminal(str(value))}{Colors.RESET}")
 
 
 def print_success(message: str) -> None:
     """Print a success message."""
-    print(f"  {Colors.GREEN}✓{Colors.RESET}  {message}")
+    print(f"  {Colors.GREEN}✓{Colors.RESET}  {sanitize_terminal(message)}")
 
 
 def print_warning(message: str) -> None:
     """Print a warning message."""
-    print(f"  {Colors.YELLOW}⚠{Colors.RESET}  {message}")
+    print(f"  {Colors.YELLOW}⚠{Colors.RESET}  {sanitize_terminal(message)}")
 
 
 def print_error(message: str) -> None:
     """Print an error message."""
-    print(f"  {Colors.RED}✗{Colors.RESET}  {message}", file=sys.stderr)
+    print(f"  {Colors.RED}✗{Colors.RESET}  {sanitize_terminal(message)}", file=sys.stderr)
 
 
 def print_info(message: str) -> None:
     """Print an informational message."""
-    print(f"  {Colors.CYAN}ℹ{Colors.RESET}  {message}")
+    print(f"  {Colors.CYAN}ℹ{Colors.RESET}  {sanitize_terminal(message)}")
 
 
 # ─── Logging Setup ─────────────────────────────────────────────────────────────
@@ -124,10 +166,15 @@ class ForensicFormatter(logging.Formatter):
         timestamp = datetime.fromtimestamp(record.created).strftime("%H:%M:%S")
         level = f"{color}{record.levelname:<8}{Colors.RESET}"
         module = f"{Colors.DIM}{record.module}{Colors.RESET}"
-        message = super().format(record)
-        # Strip default formatting, rebuild
-        record.getMessage()
-        return f"{Colors.DIM}[{timestamp}]{Colors.RESET} {level} {module}: {record.getMessage()}"
+        message = sanitize_terminal(record.getMessage())
+        return f"{Colors.DIM}[{timestamp}]{Colors.RESET} {level} {module}: {message}"
+
+
+class PlainFormatter(logging.Formatter):
+    """Plain-text log formatter that strips terminal escape/control sequences."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return sanitize_terminal(super().format(record))
 
 
 def setup_logging(verbose: bool = False, log_file: Optional[str] = None) -> logging.Logger:
@@ -155,7 +202,7 @@ def setup_logging(verbose: bool = False, log_file: Optional[str] = None) -> logg
     if log_file:
         file_handler = logging.FileHandler(log_file, encoding="utf-8")
         file_handler.setLevel(logging.DEBUG)
-        plain_formatter = logging.Formatter(
+        plain_formatter = PlainFormatter(
             "[%(asctime)s] %(levelname)-8s %(module)s: %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S"
         )
@@ -199,7 +246,7 @@ class ProgressBar:
             remaining = (elapsed / self.current) * (self.total - self.current)
             eta = f" ETA: {remaining:.0f}s"
 
-        suffix = f" {label:<30}" if label else ""
+        suffix = f" {sanitize_terminal(label):<30}" if label else ""
         line = f"\r  {Colors.BOLD}{self.prefix}{Colors.RESET} [{bar}] {pct:5.1f}%{eta}{suffix}"
         sys.stdout.write(line)
         sys.stdout.flush()
