@@ -28,7 +28,7 @@ setup(
     python_requires=">=3.8",
     install_requires=[
         "Pillow>=9.0.0",
-        "Jinja2>=3.0.0",
+        "Jinja2>=3.1.6",
     ],
     extras_require={
         "magic": ["python-magic>=0.4.27"],

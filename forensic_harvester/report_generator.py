@@ -9,6 +9,7 @@ provide machine-readable output for ingestion by SIEM tools.
 """
 
 import csv
+import html
 import json
 import logging
 import os
@@ -45,6 +46,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; script-src 'none'">
 <title>ForensicHarvester Report — {{ report.generated }}</title>
 <style>
   :root {
@@ -474,9 +476,11 @@ def generate_html_report(results: ScanResults, output_dir: Path) -> Path:
     }
 
     if _JINJA2_AVAILABLE:
-        env  = Environment(loader=BaseLoader(), autoescape=False)
-        tmpl = env.from_string(_HTML_TEMPLATE)
-        html = tmpl.render(**context)
+            # Autoescape is mandatory: filenames, paths, EXIF fields, and mismatch
+            # details come from scanned evidence and must not be interpreted as HTML.
+            env  = Environment(loader=BaseLoader(), autoescape=True)
+            tmpl = env.from_string(_HTML_TEMPLATE)
+            html = tmpl.render(**context)
     else:
         # Minimal fallback without Jinja2
         html = _render_html_fallback(context)
@@ -488,31 +492,41 @@ def generate_html_report(results: ScanResults, output_dir: Path) -> Path:
     return out_path
 
 
+def _escape_html(value) -> str:
+    """Escape a value for safe inclusion in HTML text or an attribute."""
+    return html.escape("" if value is None else str(value), quote=True)
+
+
 def _render_html_fallback(context: Dict) -> str:
     """
     Minimal HTML report using Python string formatting (no Jinja2).
     Generates a readable but simpler report.
+
+    All untrusted values are HTML-escaped here because this path bypasses
+    Jinja2's autoescaping.
     """
     r = context["report"]
+    e = _escape_html
     rows = ""
     for i, f in context["files"]:
         rows += (
-            f"<tr><td>{i+1}</td><td>{f.get('path','')}</td>"
-            f"<td>{f.get('size_human','')}</td>"
-            f"<td>{f.get('modified','')}</td>"
-            f"<td style='font-family:monospace'>{(f.get('sha256') or '')[:32]}…</td></tr>\n"
+            f"<tr><td>{i+1}</td><td>{e(f.get('path'))}</td>"
+            f"<td>{e(f.get('size_human'))}</td>"
+            f"<td>{e(f.get('modified'))}</td>"
+            f"<td style='font-family:monospace'>{e((f.get('sha256') or '')[:32])}…</td></tr>\n"
         )
     mismatch_rows = ""
     for m in context["mismatches"]:
         mismatch_rows += (
-            f"<tr><td>{m.get('filename','')}</td>"
-            f"<td>.{m.get('extension','')}</td>"
-            f"<td>{m.get('detected_type','')}</td>"
-            f"<td>{m.get('confidence','')}</td>"
-            f"<td style='font-family:monospace'>{m.get('magic_bytes','')}</td>"
-            f"<td>{m.get('details','')[:100]}</td></tr>\n"
+            f"<tr><td>{e(m.get('filename'))}</td>"
+            f"<td>.{e(m.get('extension'))}</td>"
+            f"<td>{e(m.get('detected_type'))}</td>"
+            f"<td>{e(m.get('confidence'))}</td>"
+            f"<td style='font-family:monospace'>{e(m.get('magic_bytes'))}</td>"
+            f"<td>{e(str(m.get('details') or '')[:100])}</td></tr>\n"
         )
     return f"""<!DOCTYPE html><html><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; script-src 'none'">
 <title>ForensicHarvester Report</title>
 <style>body{{font-family:sans-serif;background:#0d1117;color:#e6edf3;padding:20px}}
 h1{{color:#58a6ff}}table{{border-collapse:collapse;width:100%;margin-bottom:30px}}
@@ -520,8 +534,8 @@ th{{background:#161b22;padding:8px;text-align:left;color:#8b949e}}
 td{{padding:7px;border-bottom:1px solid #30363d}}</style></head>
 <body>
 <h1>&#128269; ForensicHarvester Report</h1>
-<p>Generated: {r['generated']} | Target: {r['target']} | Files: {r['total_files']}</p>
-<h2>Mismatches ({r['mismatch_count']})</h2>
+<p>Generated: {e(r['generated'])} | Target: {e(r['target'])} | Files: {e(r['total_files'])}</p>
+<h2>Mismatches ({e(r['mismatch_count'])})</h2>
 <table><tr><th>Filename</th><th>Ext</th><th>Detected</th><th>Confidence</th><th>Magic</th><th>Details</th></tr>
 {mismatch_rows}</table>
 <h2>File Inventory</h2>

@@ -5,7 +5,7 @@
 Pillow>=9.0.0
 
 # HTML report templating
-Jinja2>=3.0.0
+Jinja2>=3.1.6
 
 # Optional: Enhanced MIME type detection via libmagic
 # Requires libmagic system library:
